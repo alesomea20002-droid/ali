@@ -1,0 +1,102 @@
+<resources>
+    <string name="app_name">حساباتي</string>
+    <string name="app_subtitle">إدارة مستودع الفحم</string>
+    <string name="welcome_greeting">مرحباً بك في حساباتي</string>
+    <string name="welcome_tagline">لوحة التحكم الذكية لمستودع الفحم والأرباح</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_inventory">المخزون</string>
+    <string name="nav_debts">الديون</string>
+    <string name="nav_expenses">المصروفات</string>
+    <string name="nav_profits">الأرباح</string>
+
+    <!-- Home KPIs -->
+    <string name="kpi_stock_title">الفحم المتاح بالمستودع</string>
+    <string name="kpi_profit_title">أرباح هذا الشهر</string>
+    <string name="kpi_receivable_title">إجمالي الديون لي</string>
+    <string name="kpi_payable_title">إجمالي الديون علي</string>
+    <string name="unit_kg">كغ</string>
+
+    <!-- Quick Actions -->
+    <string name="quick_actions_title">إجراءات سريعة</string>
+    <string name="action_stock_in">إدخال فحم</string>
+    <string name="action_stock_out">إخراج فحم</string>
+    <string name="action_add_debt">إضافة دين</string>
+    <string name="action_add_expense">إضافة مصروف</string>
+
+    <!-- Inventory -->
+    <string name="inventory_title">حركة المستودع</string>
+    <string name="tab_stock_in">إدخال (شراء)</string>
+    <string name="tab_stock_out">إخراج (بيع)</string>
+    <string name="label_date">التاريخ</string>
+    <string name="label_quantity_kg">الكمية بالكيلو (كغ)</string>
+    <string name="label_price_per_kg">سعر الكيلو</string>
+    <string name="label_sale_price_per_kg">سعر بيع الكيلو</string>
+    <string name="label_supplier">المورد</string>
+    <string name="label_customer">اسم الزبون</string>
+    <string name="label_total">الإجمالي</string>
+    <string name="label_notes">ملاحظات (اختياري)</string>
+    <string name="empty_stock_in">لا توجد عمليات إدخال فحم بعد</string>
+    <string name="empty_stock_in_hint">اضغط على زر إدخال فحم لتسجيل أول شحنة</string>
+    <string name="empty_stock_out">لا توجد عمليات إخراج فحم بعد</string>
+    <string name="empty_stock_out_hint">اضغط على زر إخراج فحم لتسجيل أول عملية بيع</string>
+
+    <!-- Debts -->
+    <string name="debts_title">إدارة الديون</string>
+    <string name="tab_debt_for_me">ديون لي (على الناس)</string>
+    <string name="tab_debt_on_me">ديون علي (للناس)</string>
+    <string name="label_person_name">الاسم</string>
+    <string name="label_amount">المبلغ</string>
+    <string name="label_reason">السبب</string>
+    <string name="btn_mark_paid">تم السداد</string>
+    <string name="btn_unmark_paid">إلغاء السداد</string>
+    <string name="status_paid">مسدد</string>
+    <string name="status_unpaid">غير مسدد</string>
+    <string name="empty_debts_for_me">لا توجد ديون لك حالياً</string>
+    <string name="empty_debts_on_me">لا توجد ديون عليك حالياً</string>
+    <string name="empty_debts_hint">اضغط على زر إضافة دين لتسجيل أي التزام مالي</string>
+
+    <!-- Expenses -->
+    <string name="expenses_title">المصروفات</string>
+    <string name="label_description">الوصف</string>
+    <string name="empty_expenses">لا توجد مصروفات مسجلة بعد</string>
+    <string name="empty_expenses_hint">سجّل مصروفات النقل، الإيجار، العمالة وغيرها</string>
+
+    <!-- Profits -->
+    <string name="profits_title">تقرير الأرباح</string>
+    <string name="label_select_month">اختر الشهر</string>
+    <string name="label_total_sales">إجمالي المبيعات</string>
+    <string name="label_cogs">تكلفة الفحم المباع</string>
+    <string name="label_total_expenses">إجمالي المصروفات</string>
+    <string name="label_net_profit">صافي الربح</string>
+    <string name="label_sold_qty">الكمية المباعة</string>
+    <string name="label_avg_cost">متوسط تكلفة الكيلو</string>
+
+    <!-- Common Actions & Dialogs -->
+    <string name="btn_save">حفظ السجل</string>
+    <string name="btn_update">تحديث السجل</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_delete">حذف</string>
+    <string name="btn_edit">تعديل</string>
+    <string name="btn_add">إضافة</string>
+    <string name="btn_confirm_delete">تأكيد الحذف</string>
+    <string name="dialog_delete_title">حذف السجل</string>
+    <string name="dialog_delete_message">هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذه العملية.</string>
+    <string name="cd_edit">تعديل السجل</string>
+    <string name="cd_delete">حذف السجل</string>
+    <string name="cd_pick_date">اختيار التاريخ</string>
+    <string name="cd_prev_month">الشهر السابق</string>
+    <string name="cd_next_month">الشهر التالي</string>
+    <string name="cd_hero_banner">خلفية فاخرة لتطبيق حساباتي</string>
+
+    <!-- Validation & Feedback -->
+    <string name="error_required_field">هذا الحقل مطلوب</string>
+    <string name="error_invalid_number">أدخل رقماً صحيحاً أكبر من صفر</string>
+    <string name="warning_insufficient_stock">تنبيه: الكمية المطلوبة أكبر من المخزون المتاح</string>
+    <string name="msg_saved">تم الحفظ بنجاح</string>
+    <string name="msg_updated">تم التحديث بنجاح</string>
+    <string name="msg_deleted">تم الحذف بنجاح</string>
+    <string name="msg_debt_paid">تم تسجيل السداد بنجاح</string>
+    <string name="msg_debt_unpaid">تمت إعادة الدين إلى قائمة غير المسدد</string>
+</resources>
