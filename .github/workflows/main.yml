@@ -11,17 +11,32 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
-      - name: Build Debug APK
+      - name: Generate debug keystore if missing
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Check project and build APK
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+          elif [ -f "تطبيق/android/gradlew" ]; then
+            (cd تطبيق/android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace)
           elif [ -f "gradle/gradlew" ]; then
             (cd gradle && chmod +x gradlew && ./gradlew assembleDebug --stacktrace)
           else
-            echo "No gradlew found"
+            echo "No Android gradlew found; contents of تطبيق:"
+            ls -la تطبيق || true
             exit 1
           fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: app-debug-apk
           path: "**/*.apk"
