@@ -7,6 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
+import com.example.data.backup.BackupPrefs
+import com.example.data.local.CategoryPrefs
 import com.example.data.local.HisabatiDatabase
 import com.example.data.repository.HisabatiRepository
 import com.example.ui.HisabatiApp
@@ -24,7 +26,9 @@ class MainActivity : ComponentActivity() {
 
         val database = HisabatiDatabase.getInstance(applicationContext)
         val repository = HisabatiRepository(database)
-        val factory = HisabatiViewModelFactory(repository)
+        val backupPrefs = BackupPrefs(applicationContext)
+        val categoryPrefs = CategoryPrefs(applicationContext)
+        val factory = HisabatiViewModelFactory(repository, backupPrefs, categoryPrefs)
         val viewModel = ViewModelProvider(this, factory)[HisabatiViewModel::class.java]
 
         setContent {

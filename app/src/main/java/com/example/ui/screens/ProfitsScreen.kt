@@ -184,11 +184,141 @@ fun ProfitsScreen(
                 }
             }
 
-            // 2. Coal Profit Card (ربح الفحم منفصل)
+            // 2. Hero Combined Monthly Profit Card at TOP (enlarged, with Remaining After Expenses inside)
             item {
                 val shape = RoundedCornerShape(24.dp)
+                val accent = if (isCombinedPositive) BrightGold else CrimsonAccent
+                val badgeTint = if (isCombinedPositive) BrightGold else CrimsonAccent
+                val remainingAccent = if (isRemainingPositive) EmeraldAccent else CrimsonAccent
+                val remainingBg = if (isRemainingPositive) EmeraldContainer.copy(alpha = 0.5f) else CrimsonContainer
+                val remainingBorder = if (isRemainingPositive) EmeraldAccent.copy(alpha = 0.65f) else CrimsonAccent
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profit_net_card")
+                        .clip(shape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isCombinedPositive) {
+                                    listOf(Color(0xFF2E2510), Color(0xFF1A160D), CharcoalCard)
+                                } else {
+                                    listOf(CrimsonContainer, CharcoalCard)
+                                },
+                            ),
+                        )
+                        .border(1.8.dp, if (isCombinedPositive) BrightGold else CrimsonAccent, shape)
+                        .padding(20.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isCurrentMonth) {
+                                        "أرباح هذا الشهر (${profit.month.toArabicLabel()})"
+                                    } else {
+                                        "أرباح ${profit.month.toArabicLabel()}"
+                                    },
+                                    color = WarmIvory,
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Text(
+                                    text = "ربح الفحم + الأرباح الأخرى",
+                                    color = ChampagneGold,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isCombinedPositive) GoldContainer else CrimsonContainer)
+                                    .border(
+                                        1.2.dp,
+                                        if (isCombinedPositive) ChampagneGold else CrimsonAccent,
+                                        CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (isCombinedPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                                    contentDescription = null,
+                                    tint = badgeTint,
+                                    modifier = Modifier.size(25.dp),
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = FormatUtils.formatWholeMoney(profit.combinedProfit),
+                            color = accent,
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp),
+                        )
+
+                        Text(
+                            text = "الفحم: ${FormatUtils.formatWholeMoney(profit.coalProfit)}  +  أخرى: ${FormatUtils.formatWholeMoney(profit.otherProfitsTotal)}",
+                            color = WarmIvory.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        )
+
+                        // Remaining after expenses strip (red if expenses > profit)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profit_remaining_after_expenses_card")
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(remainingBg)
+                                .border(1.2.dp, remainingBorder, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountBalanceWallet,
+                                    contentDescription = null,
+                                    tint = remainingAccent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = "الباقي بعد المصروفات",
+                                        color = if (isRemainingPositive) WarmIvory else CrimsonAccent,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    )
+                                    if (!isRemainingPositive) {
+                                        Text(
+                                            text = "المصروفات أكبر من الربح",
+                                            color = CrimsonAccent.copy(alpha = 0.9f),
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = FormatUtils.formatWholeMoney(profit.remainingAfterExpenses),
+                                color = remainingAccent,
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Compact Coal Profit Card (ربح الفحم منفصل ومصغّر)
+            item {
+                val shape = RoundedCornerShape(18.dp)
                 val accent = if (isCoalPositive) BrightGold else CrimsonAccent
-                val badgeTint = if (isCoalPositive) EmeraldAccent else CrimsonAccent
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -204,23 +334,26 @@ fun ProfitsScreen(
                             ),
                         )
                         .border(
-                            1.3.dp,
+                            1.2.dp,
                             if (isCoalPositive) GoldOutline else CrimsonAccent,
                             shape,
                         )
-                        .padding(18.dp),
+                        .padding(14.dp),
                 ) {
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f),
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(13.dp))
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(if (isCoalPositive) GoldContainer else CrimsonContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -228,15 +361,15 @@ fun ProfitsScreen(
                                         imageVector = Icons.Rounded.LocalFireDepartment,
                                         contentDescription = null,
                                         tint = accent,
-                                        modifier = Modifier.size(24.dp),
+                                        modifier = Modifier.size(19.dp),
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
                                         text = "ربح الفحم",
                                         color = WarmIvory,
-                                        style = MaterialTheme.typography.titleLarge,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     )
                                     val marginPct = if (profit.totalSales > 0.0) {
                                         (profit.coalProfit / profit.totalSales) * 100.0
@@ -248,36 +381,16 @@ fun ProfitsScreen(
                                             "لا توجد مبيعات فحم هذا الشهر"
                                         },
                                         color = MutedSand,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.labelSmall,
                                     )
                                 }
                             }
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isCoalPositive) EmeraldContainer else CrimsonContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = if (isCoalPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
-                                    contentDescription = null,
-                                    tint = badgeTint,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
+                            Text(
+                                text = FormatUtils.formatWholeMoney(profit.coalProfit),
+                                color = accent,
+                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp),
+                            )
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = FormatUtils.formatMoney(profit.coalProfit),
-                            color = accent,
-                            style = MaterialTheme.typography.displayMedium.copy(fontSize = 34.sp),
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-                        HorizontalDivider(color = GoldOutlineSubtle, thickness = 1.dp)
-                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Compact breakdown inside coal card
                         Row(
@@ -286,25 +399,24 @@ fun ProfitsScreen(
                         ) {
                             MiniBreakdownPill(
                                 label = "المبيعات",
-                                value = FormatUtils.formatMoney(profit.totalSales),
+                                value = FormatUtils.formatWholeMoney(profit.totalSales),
                                 accent = EmeraldAccent,
                                 modifier = Modifier.weight(1f),
                             )
                             MiniBreakdownPill(
                                 label = "تكلفة الفحم",
-                                value = FormatUtils.formatMoney(profit.cogs),
+                                value = FormatUtils.formatWholeMoney(profit.cogs),
                                 accent = AmberWarning,
                                 modifier = Modifier.weight(1f),
                             )
                         }
                         if (profit.totalOutgoingExtraFees > 0.0) {
-                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(CrimsonContainer.copy(alpha = 0.55f))
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -314,14 +426,13 @@ fun ProfitsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                                 Text(
-                                    text = "- ${FormatUtils.formatMoney(profit.totalOutgoingExtraFees)}",
+                                    text = "- ${FormatUtils.formatWholeMoney(profit.totalOutgoingExtraFees)}",
                                     color = CrimsonAccent,
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
                         ProfitDistributionBar(
                             sales = profit.totalSales,
                             cogs = profit.cogs,
@@ -332,7 +443,7 @@ fun ProfitsScreen(
                 }
             }
 
-            // 3. Other Profits Card (الأرباح الأخرى منفصلة مع مصدر كل ربح)
+            // 4. Other Profits Card (الأرباح الأخرى منفصلة مع مصدر كل ربح)
             item {
                 LuxurySectionCard(
                     borderColor = ChampagneGold.copy(alpha = 0.65f),
@@ -377,7 +488,7 @@ fun ProfitsScreen(
                                 }
                             }
                             Text(
-                                text = FormatUtils.formatMoney(profit.otherProfitsTotal),
+                                text = FormatUtils.formatWholeMoney(profit.otherProfitsTotal),
                                 color = EmeraldAccent,
                                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
                             )
@@ -436,167 +547,16 @@ fun ProfitsScreen(
                 }
             }
 
-            // 4. Combined Monthly Total Hero Gold Card (المجموع الشهري للاثنين)
-            item {
-                val shape = RoundedCornerShape(26.dp)
-                val accent = if (isCombinedPositive) BrightGold else CrimsonAccent
-                val badgeTint = if (isCombinedPositive) BrightGold else CrimsonAccent
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("profit_net_card")
-                        .clip(shape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = if (isCombinedPositive) {
-                                    listOf(Color(0xFF2B220F), Color(0xFF1A160D), CharcoalCard)
-                                } else {
-                                    listOf(CrimsonContainer, CharcoalCard)
-                                },
-                            ),
-                        )
-                        .border(1.8.dp, if (isCombinedPositive) BrightGold else CrimsonAccent, shape)
-                        .padding(22.dp),
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "المجموع الشهري للأرباح",
-                                    color = WarmIvory,
-                                    style = MaterialTheme.typography.titleLarge,
-                                )
-                                Text(
-                                    text = "ربح الفحم + الأرباح الأخرى",
-                                    color = ChampagneGold,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isCombinedPositive) GoldContainer else CrimsonContainer)
-                                    .border(
-                                        1.dp,
-                                        if (isCombinedPositive) ChampagneGold else CrimsonAccent,
-                                        CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = if (isCombinedPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
-                                    contentDescription = null,
-                                    tint = badgeTint,
-                                    modifier = Modifier.size(26.dp),
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = FormatUtils.formatMoney(profit.combinedProfit),
-                            color = accent,
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp),
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "الفحم: ${FormatUtils.formatMoney(profit.coalProfit)}  +  أخرى: ${FormatUtils.formatMoney(profit.otherProfitsTotal)}",
-                            color = WarmIvory.copy(alpha = 0.88f),
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "المصروفات لا تُطرح من الربح",
-                            color = MutedSand,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                }
-            }
-
             // 5. General Expenses Card (المصروفات لا تُطرح من الربح)
             item {
                 ProfitMetricRow(
                     title = "المصروفات (للمتابعة)",
                     subtitle = "${profit.monthExpenseEntries.size} عملية مصروف • لا تُطرح من الربح",
-                    value = FormatUtils.formatMoney(profit.totalExpenses),
+                    value = FormatUtils.formatWholeMoney(profit.totalExpenses),
                     accentColor = MutedSand,
                     iconBg = CrimsonContainer.copy(alpha = 0.6f),
                     icon = Icons.Rounded.ReceiptLong,
                 )
-            }
-
-            // 6. Remaining After Expenses Card (الباقي بعد المصروفات)
-            item {
-                val shape = RoundedCornerShape(22.dp)
-                val accent = if (isRemainingPositive) EmeraldAccent else CrimsonAccent
-                val containerBg = if (isRemainingPositive) EmeraldContainer.copy(alpha = 0.55f) else CrimsonContainer
-                val borderTint = if (isRemainingPositive) EmeraldAccent.copy(alpha = 0.7f) else CrimsonAccent
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("profit_remaining_after_expenses_card"),
-                    shape = shape,
-                    color = CharcoalCard,
-                    border = BorderStroke(1.4.dp, borderTint),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(containerBg, CharcoalCard),
-                                ),
-                            )
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(containerBg)
-                                    .border(1.dp, borderTint.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AccountBalanceWallet,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "الباقي بعد المصروفات",
-                                    color = WarmIvory,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = "مجموع الأرباح - المصروفات",
-                                    color = MutedSand,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        }
-                        Text(
-                            text = FormatUtils.formatMoney(profit.remainingAfterExpenses),
-                            color = accent,
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
-                        )
-                    }
-                }
             }
 
             // Month Purchases Info Strip

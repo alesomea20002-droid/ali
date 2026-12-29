@@ -80,4 +80,35 @@ interface HisabatiDao {
 
     @Delete
     suspend fun deleteOtherProfit(entry: OtherProfitEntity)
+
+    // Backup & Restore snapshot queries
+    @Query("SELECT * FROM stock_in ORDER BY id ASC")
+    suspend fun getAllStockIn(): List<StockInEntity>
+
+    @Query("SELECT * FROM stock_out ORDER BY id ASC")
+    suspend fun getAllStockOut(): List<StockOutEntity>
+
+    @Query("SELECT * FROM debts ORDER BY id ASC")
+    suspend fun getAllDebts(): List<DebtEntity>
+
+    @Query("SELECT * FROM expenses ORDER BY id ASC")
+    suspend fun getAllExpenses(): List<ExpenseEntity>
+
+    @Query("SELECT * FROM other_profits ORDER BY id ASC")
+    suspend fun getAllOtherProfits(): List<OtherProfitEntity>
+
+    @Query("DELETE FROM stock_in")
+    suspend fun clearStockIn()
+
+    @Query("DELETE FROM stock_out")
+    suspend fun clearStockOut()
+
+    @Query("DELETE FROM debts")
+    suspend fun clearDebts()
+
+    @Query("DELETE FROM expenses")
+    suspend fun clearExpenses()
+
+    @Query("DELETE FROM other_profits")
+    suspend fun clearOtherProfits()
 }

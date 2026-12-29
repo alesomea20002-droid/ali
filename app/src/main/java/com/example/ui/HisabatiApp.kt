@@ -1,6 +1,8 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,17 +10,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -26,12 +35,14 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,14 +65,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.YearMonthKey
 import com.example.data.local.DebtTransactionKind
@@ -69,11 +86,17 @@ import com.example.data.local.DebtType
 import com.example.data.local.PaymentMethod
 import com.example.ui.components.DeleteConfirmDialog
 import com.example.ui.components.HisabatiEditorSheet
+import com.example.ui.components.RenameCategoryDialog
+import com.example.ui.components.RestoreBackupDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.ui.screens.DebtsScreen
 import com.example.ui.screens.ExpensesScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InventoryScreen
 import com.example.ui.screens.ProfitsScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.BrightGold
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.CharcoalCard
@@ -134,12 +157,22 @@ private val navItems = listOf(
         unselectedIcon = Icons.Outlined.Assessment,
         testTag = "nav_profits",
     ),
+    NavItemSpec(
+        destination = HisabatiDestination.SETTINGS,
+        label = "الضبط",
+        selectedIcon = Icons.Rounded.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
+        testTag = "nav_settings",
+    ),
 )
 
 @Composable
 fun HisabatiApp(viewModel: HisabatiViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pendingRestore by viewModel.pendingRestore.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var currentDestination by rememberSaveable { mutableStateOf(HisabatiDestination.HOME) }
     var inventoryTab by rememberSaveable { mutableStateOf(InventoryTab.STOCK_IN) }
@@ -147,6 +180,51 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
 
     var activeSheet by remember { mutableStateOf<EditorSheet?>(null) }
     var pendingDelete by remember { mutableStateOf<DeleteConfirmation?>(null) }
+    var pendingExportPayload by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var editingCategoryName by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val payload = pendingExportPayload
+        pendingExportPayload = null
+        if (uri == null || payload == null) return@rememberLauncherForActivityResult
+        val (json, recordCount) = payload
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                        stream.flush()
+                    } ?: error("Output stream unavailable")
+                }.isSuccess
+            }
+            if (saved) {
+                viewModel.markBackupSaved(recordCount)
+            } else {
+                viewModel.notifyBackupMessage("تعذر حفظ ملف النسخة الاحتياطية على الجهاز")
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val contentResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.bufferedReader(Charsets.UTF_8).readText()
+                    } ?: error("Input stream unavailable")
+                }
+            }
+            contentResult.fold(
+                onSuccess = { rawJson -> viewModel.parseBackupForRestore(rawJson) },
+                onFailure = { viewModel.notifyBackupMessage("تعذر قراءة الملف المختار") },
+            )
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.feedbackMessage.collect { message ->
@@ -339,8 +417,8 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                                     debtTab = tab
                                     currentDestination = HisabatiDestination.DEBTS
                                 },
-                                onNavigateProfits = { currentDestination = HisabatiDestination.PROFITS },
                                 onNavigateExpenses = { currentDestination = HisabatiDestination.EXPENSES },
+                                onEditCategory = { catName -> editingCategoryName = catName },
                             )
 
                             HisabatiDestination.INVENTORY -> InventoryScreen(
@@ -410,6 +488,20 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                                 onAddOtherProfit = { activeSheet = EditorSheet.OtherProfit() },
                                 onEditOtherProfit = { activeSheet = EditorSheet.OtherProfit(existing = it) },
                                 onDeleteOtherProfit = { pendingDelete = DeleteConfirmation.OtherProfit(it) },
+                            )
+
+                            HisabatiDestination.SETTINGS -> SettingsScreen(
+                                state = uiState,
+                                onExportBackup = {
+                                    viewModel.prepareBackupExport { fileName, json, recordCount ->
+                                        pendingExportPayload = json to recordCount
+                                        exportLauncher.launch(fileName)
+                                    }
+                                },
+                                onImportBackup = {
+                                    importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                },
+                                onEditCategory = { catName -> editingCategoryName = catName },
                             )
                         }
                     }
@@ -484,6 +576,27 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
             onDismiss = { pendingDelete = null },
         )
     }
+
+    pendingRestore?.let { backupData ->
+        RestoreBackupDialog(
+            backup = backupData,
+            currentRecordCount = uiState.totalRecordCount,
+            onSelectMode = { mode -> viewModel.confirmRestore(mode) },
+            onDismiss = { viewModel.cancelRestore() },
+        )
+    }
+
+    editingCategoryName?.let { currentName ->
+        RenameCategoryDialog(
+            currentName = currentName,
+            existingCategories = uiState.dashboard.allCategories,
+            onConfirm = { newName ->
+                viewModel.renameCategory(currentName, newName)
+                editingCategoryName = null
+            },
+            onDismiss = { editingCategoryName = null },
+        )
+    }
 }
 
 @Composable
@@ -491,44 +604,63 @@ private fun HisabatiBottomBar(
     currentDestination: HisabatiDestination,
     onNavigate: (HisabatiDestination) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = GoldOutlineSubtle, thickness = 1.dp)
-        NavigationBar(
-            containerColor = CharcoalSurface,
-            tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            navItems.forEach { item ->
-                val selected = currentDestination == item.destination
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onNavigate(item.destination) },
-                    modifier = Modifier.testTag(item.testTag),
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.label,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    label = {
+    Surface(
+        color = CharcoalSurface,
+        tonalElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+            HorizontalDivider(color = GoldOutlineSubtle, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                navItems.forEach { item ->
+                    val selected = currentDestination == item.destination
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .testTag(item.testTag)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onNavigate(item.destination) }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(30.dp)
+                                .width(44.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) GoldContainer else Color.Transparent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.label,
+                                tint = if (selected) BrightGold else MutedSand,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = item.label,
+                            color = if (selected) BrightGold else MutedSand,
                             style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                letterSpacing = 0.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             ),
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = BrightGold,
-                        selectedTextColor = BrightGold,
-                        indicatorColor = GoldContainer,
-                        unselectedIconColor = MutedSand,
-                        unselectedTextColor = MutedSand,
-                    ),
-                )
+                    }
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.round
 
 data class YearMonthKey(val year: Int, val monthZeroBased: Int) {
     fun next(): YearMonthKey {
@@ -77,9 +78,15 @@ data class YearMonthKey(val year: Int, val monthZeroBased: Int) {
 object FormatUtils {
     private val decimalSymbols = DecimalFormatSymbols(Locale.US)
     private val amountFormatter = DecimalFormat("#,##0.##", decimalSymbols)
+    private val wholeAmountFormatter = DecimalFormat("#,##0", decimalSymbols)
     private val qtyFormatter = DecimalFormat("#,##0.##", decimalSymbols)
 
     fun formatMoney(value: Double): String = amountFormatter.format(value)
+
+    fun formatWholeMoney(value: Double): String {
+        val rounded = round(value).toLong()
+        return wholeAmountFormatter.format(if (rounded == 0L) 0L else rounded)
+    }
 
     fun formatKg(value: Double): String = "${qtyFormatter.format(value)} كغ"
 

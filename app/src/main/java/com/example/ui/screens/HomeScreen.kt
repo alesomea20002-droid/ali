@@ -28,12 +28,12 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Sell
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,8 +87,8 @@ fun HomeScreen(
     onQuickAddOtherProfit: () -> Unit,
     onNavigateInventory: (InventoryTab) -> Unit,
     onNavigateDebts: (DebtTab) -> Unit,
-    onNavigateProfits: () -> Unit,
     onNavigateExpenses: () -> Unit,
+    onEditCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dashboard = state.dashboard
@@ -112,116 +112,12 @@ fun HomeScreen(
                 HeroWelcomeBanner(currentMonthLabel = currentMonthLabel)
             }
 
-            // Section Title: Stock by Category (never merged!)
+            // Quick Actions Section Title (shown first at top)
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .width(4.dp)
-                                .height(22.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(BrightGold),
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "مخزون المستودع حسب الصنف",
-                            color = BrightGold,
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                    }
-                    Text(
-                        text = "كل صنف منفصل",
-                        color = MutedSand,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-
-            // Individual Category Stock Cards (never merged!)
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    dashboard.categoryStocks.chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            pair.forEach { item ->
-                                CategoryStockCard(
-                                    item = item,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("kpi_category_${item.category}"),
-                                    onClick = { onNavigateInventory(InventoryTab.STOCK_IN) },
-                                )
-                            }
-                            if (pair.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Secondary Featured KPI: This Month's Profit
-            item {
-                val isPositive = dashboard.currentMonthProfit >= 0.0
-                MonthlyProfitCard(
-                    monthLabel = currentMonthLabel,
-                    netProfit = dashboard.currentMonthProfit,
-                    coalProfit = dashboard.currentMonthCoalProfit,
-                    otherProfits = dashboard.currentMonthOtherProfits,
-                    monthSales = dashboard.currentMonthSales,
-                    isPositive = isPositive,
-                    onClick = onNavigateProfits,
-                )
-            }
-
-            // Two-Column KPIs: Debts For Me / Debts On Me
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CompactKpiCard(
-                        title = "إجمالي الديون لي",
-                        subtitle = "على الناس",
-                        value = FormatUtils.formatMoney(dashboard.totalDebtsForMe),
-                        accentColor = EmeraldAccent,
-                        iconBg = EmeraldContainer,
-                        icon = Icons.Rounded.ArrowDownward,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_debts_for_me_card"),
-                        onClick = { onNavigateDebts(DebtTab.FOR_ME) },
-                    )
-                    CompactKpiCard(
-                        title = "إجمالي الديون علي",
-                        subtitle = "للناس",
-                        value = FormatUtils.formatMoney(dashboard.totalDebtsOnMe),
-                        accentColor = CrimsonAccent,
-                        iconBg = CrimsonContainer,
-                        icon = Icons.Rounded.ArrowUpward,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_debts_on_me_card"),
-                        onClick = { onNavigateDebts(DebtTab.ON_ME) },
-                    )
-                }
-            }
-
-            // Quick Actions Section Title
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 2.dp),
+                        .padding(top = 4.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -240,7 +136,7 @@ fun HomeScreen(
                 }
             }
 
-            // Quick Actions 2x2 Grid
+            // Quick Actions Grid (2x2 + Other Profits full-width)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -310,6 +206,97 @@ fun HomeScreen(
                 }
             }
 
+            // Section Title: Stock by Category (placed underneath Quick Actions)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(BrightGold),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "مخزون المستودع حسب الصنف",
+                            color = BrightGold,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                    Text(
+                        text = "كل صنف منفصل",
+                        color = MutedSand,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+
+            // Individual Category Stock Cards (never merged!)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    dashboard.categoryStocks.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            pair.forEach { item ->
+                                CategoryStockCard(
+                                    item = item,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("kpi_category_${item.category}"),
+                                    onClick = { onNavigateInventory(InventoryTab.STOCK_IN) },
+                                    onEditCategory = { onEditCategory(item.category) },
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Two-Column KPIs: Debts For Me / Debts On Me
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CompactKpiCard(
+                        title = "إجمالي الديون لي",
+                        subtitle = "على الناس",
+                        value = FormatUtils.formatMoney(dashboard.totalDebtsForMe),
+                        accentColor = EmeraldAccent,
+                        iconBg = EmeraldContainer,
+                        icon = Icons.Rounded.ArrowDownward,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("kpi_debts_for_me_card"),
+                        onClick = { onNavigateDebts(DebtTab.FOR_ME) },
+                    )
+                    CompactKpiCard(
+                        title = "إجمالي الديون علي",
+                        subtitle = "للناس",
+                        value = FormatUtils.formatMoney(dashboard.totalDebtsOnMe),
+                        accentColor = CrimsonAccent,
+                        iconBg = CrimsonContainer,
+                        icon = Icons.Rounded.ArrowUpward,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("kpi_debts_on_me_card"),
+                        onClick = { onNavigateDebts(DebtTab.ON_ME) },
+                    )
+                }
+            }
+
             // Recent Records Count Summary Strip
             item {
                 SummaryCountsStrip(
@@ -334,7 +321,7 @@ private fun HeroWelcomeBanner(currentMonthLabel: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(148.dp)
+            .heightIn(min = 152.dp)
             .clip(shape)
             .border(1.2.dp, GoldOutline, shape),
     ) {
@@ -344,11 +331,11 @@ private fun HeroWelcomeBanner(currentMonthLabel: String) {
             placeholder = previewPainter,
             error = previewPainter,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.matchParentSize(),
         )
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
@@ -361,9 +348,9 @@ private fun HeroWelcomeBanner(currentMonthLabel: String) {
         )
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -398,6 +385,16 @@ private fun HeroWelcomeBanner(currentMonthLabel: String) {
                             color = WarmIvory.copy(alpha = 0.88f),
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        Text(
+                            text = "Ali.S",
+                            color = ChampagneGold,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
                     }
                 }
                 Surface(
@@ -428,6 +425,7 @@ private fun HeroWelcomeBanner(currentMonthLabel: String) {
 private fun CategoryStockCard(
     item: CategoryStockItem,
     onClick: () -> Unit,
+    onEditCategory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(22.dp)
@@ -446,7 +444,7 @@ private fun CategoryStockCard(
                 shape = shape,
             )
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 14.dp),
     ) {
         Column {
             Row(
@@ -460,20 +458,20 @@ private fun CategoryStockCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(9.dp))
                             .background(GoldContainer)
-                            .border(1.dp, GoldOutline, RoundedCornerShape(10.dp)),
+                            .border(1.dp, GoldOutline, RoundedCornerShape(9.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Category,
                             contentDescription = null,
                             tint = BrightGold,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = item.category,
                         color = WarmIvory,
@@ -482,9 +480,20 @@ private fun CategoryStockCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                IconButton(
+                    onClick = onEditCategory,
+                    modifier = Modifier.testTag("edit_category_${item.category}"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = "تعديل اسم الصنف ${item.category}",
+                        tint = ChampagneGold,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
@@ -511,81 +520,6 @@ private fun CategoryStockCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
-}
-
-@Composable
-private fun MonthlyProfitCard(
-    monthLabel: String,
-    netProfit: Double,
-    coalProfit: Double,
-    otherProfits: Double,
-    monthSales: Double,
-    isPositive: Boolean,
-    onClick: () -> Unit,
-) {
-    val accentColor = if (isPositive) BrightGold else CrimsonAccent
-    val iconTint = if (isPositive) EmeraldAccent else CrimsonAccent
-    val iconBg = if (isPositive) EmeraldContainer else CrimsonContainer
-    val shape = RoundedCornerShape(22.dp)
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("kpi_month_profit_card")
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = CharcoalCard,
-        border = BorderStroke(1.2.dp, if (isPositive) GoldOutline else CrimsonAccent.copy(alpha = 0.55f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "أرباح هذا الشهر ($monthLabel)",
-                    color = MutedSand,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = FormatUtils.formatMoney(netProfit),
-                    color = accentColor,
-                    style = MaterialTheme.typography.displayMedium.copy(fontSize = 32.sp),
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                val subtitleText = if (otherProfits > 0.0) {
-                    "الفحم: ${FormatUtils.formatMoney(coalProfit)} • أخرى: ${FormatUtils.formatMoney(otherProfits)}"
-                } else {
-                    "المبيعات: ${FormatUtils.formatMoney(monthSales)}"
-                }
-                Text(
-                    text = subtitleText,
-                    color = WarmIvory.copy(alpha = 0.78f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(iconBg)
-                    .border(1.dp, iconTint.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (isPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
         }
     }
 }

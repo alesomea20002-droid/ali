@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import com.example.data.YearMonthKey
+import com.example.data.backup.LastBackupInfo
 import com.example.data.local.DebtEntity
 import com.example.data.local.DebtTransactionKind
 import com.example.data.local.DebtType
@@ -17,6 +18,7 @@ enum class HisabatiDestination {
     DEBTS,
     EXPENSES,
     PROFITS,
+    SETTINGS,
 }
 
 enum class InventoryTab {
@@ -125,6 +127,9 @@ data class HisabatiUiState(
     val dashboard: HomeDashboardSummary = HomeDashboardSummary(),
     val monthlyProfit: MonthlyProfitSummary = MonthlyProfitSummary(month = YearMonthKey.current()),
     val saleProfits: Map<Long, SaleBatchProfit> = emptyMap(),
+    val totalRecordCount: Int = 0,
+    val lastBackupInfo: LastBackupInfo? = null,
+    val isBackupBusy: Boolean = false,
 )
 
 object ProfitCalculator {
@@ -134,17 +139,21 @@ object ProfitCalculator {
     fun extractAllCategories(
         stockInList: List<StockInEntity>,
         stockOutList: List<StockOutEntity>,
+        presetCategories: List<String> = DefaultCategories.preset,
     ): List<String> {
         val seen = LinkedHashMap<String, String>()
-        DefaultCategories.preset.forEach { cat ->
-            seen[normalizeKey(cat)] = cat
+        presetCategories.forEach { cat ->
+            val clean = cat.trim()
+            if (clean.isNotEmpty()) {
+                seen.putIfAbsent(normalizeKey(clean), clean)
+            }
         }
         stockInList.forEach { entry ->
-            val clean = entry.category.trim().ifEmpty { "شوي" }
+            val clean = entry.category.trim().ifEmpty { presetCategories.firstOrNull() ?: "شوي" }
             seen.putIfAbsent(normalizeKey(clean), clean)
         }
         stockOutList.forEach { entry ->
-            val clean = entry.category.trim().ifEmpty { "شوي" }
+            val clean = entry.category.trim().ifEmpty { presetCategories.firstOrNull() ?: "شوي" }
             seen.putIfAbsent(normalizeKey(clean), clean)
         }
         return seen.values.toList()
@@ -153,8 +162,9 @@ object ProfitCalculator {
     fun calculateCategoryStocks(
         stockInList: List<StockInEntity>,
         stockOutList: List<StockOutEntity>,
+        presetCategories: List<String> = DefaultCategories.preset,
     ): List<CategoryStockItem> {
-        val categories = extractAllCategories(stockInList, stockOutList)
+        val categories = extractAllCategories(stockInList, stockOutList, presetCategories)
         return categories.mapNotNull { displayName ->
             val key = normalizeKey(displayName)
             val inRows = stockInList.filter { normalizeKey(it.category.ifBlank { "شوي" }) == key }
@@ -166,7 +176,7 @@ object ProfitCalculator {
                 inRows.sumOf { it.totalCost } / totalIn
             } else 0.0
 
-            val isPreset = DefaultCategories.preset.any { normalizeKey(it) == key }
+            val isPreset = presetCategories.any { normalizeKey(it) == key }
             if (isPreset || inRows.isNotEmpty() || outRows.isNotEmpty()) {
                 CategoryStockItem(
                     category = displayName,
@@ -334,8 +344,9 @@ object ProfitCalculator {
         expensesList: List<ExpenseEntity>,
         otherProfitsList: List<OtherProfitEntity> = emptyList(),
         currentMonth: YearMonthKey = YearMonthKey.current(),
+        presetCategories: List<String> = DefaultCategories.preset,
     ): HomeDashboardSummary {
-        val categoryStocks = calculateCategoryStocks(stockInList, stockOutList)
+        val categoryStocks = calculateCategoryStocks(stockInList, stockOutList, presetCategories)
         val currentMonthSummary = calculateMonthlyProfit(
             month = currentMonth,
             stockInList = stockInList,
@@ -348,7 +359,7 @@ object ProfitCalculator {
         val forMeTotal = personsForMe.filter { it.remainingBalance > 0.0 }.sumOf { it.remainingBalance }
         val onMeTotal = personsOnMe.filter { it.remainingBalance > 0.0 }.sumOf { it.remainingBalance }
         val avgCost = calculateWeightedAverageCost(stockInList)
-        val allCategories = extractAllCategories(stockInList, stockOutList)
+        val allCategories = extractAllCategories(stockInList, stockOutList, presetCategories)
 
         return HomeDashboardSummary(
             categoryStocks = categoryStocks,
