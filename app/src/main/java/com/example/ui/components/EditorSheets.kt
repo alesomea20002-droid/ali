@@ -84,6 +84,7 @@ import com.example.ui.theme.ObsidianDeep
 import com.example.ui.theme.WarmIvory
 import com.example.ui.viewmodel.CategoryStockItem
 import com.example.ui.viewmodel.EditorSheet
+import com.example.ui.viewmodel.PersonDebtSummary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +92,9 @@ fun HisabatiEditorSheet(
     sheet: EditorSheet,
     categoryStocks: List<CategoryStockItem>,
     availableCategories: List<String>,
+    personsForMe: List<PersonDebtSummary>,
+    personsOnMe: List<PersonDebtSummary>,
+    stockOutList: List<StockOutEntity>,
     onDismiss: () -> Unit,
     onSaveStockIn: (StockInEntity) -> Unit,
     onSaveStockOut: (StockOutEntity) -> Unit,
@@ -141,6 +145,9 @@ fun HisabatiEditorSheet(
                     existing = sheet.existing,
                     categoryStocks = categoryStocks,
                     availableCategories = availableCategories,
+                    personsForMe = personsForMe,
+                    personsOnMe = personsOnMe,
+                    stockOutList = stockOutList,
                     onSave = {
                         onSaveStockOut(it)
                         onDismiss()
@@ -152,6 +159,9 @@ fun HisabatiEditorSheet(
                     existing = sheet.existing,
                     defaultType = sheet.defaultType,
                     lockedPersonName = sheet.lockedPersonName,
+                    personsForMe = personsForMe,
+                    personsOnMe = personsOnMe,
+                    stockOutList = stockOutList,
                     onSave = {
                         onSaveDebt(it)
                         onDismiss()
@@ -486,7 +496,11 @@ private fun StockOutSummaryBanner(
                 )
                 val displayedValue = if (hasCostData) estimatedProfit else baseRevenue - extraFees
                 Text(
-                    text = FormatUtils.formatMoney(displayedValue),
+                    text = if (hasCostData) {
+                        FormatUtils.formatWholeMoney(displayedValue)
+                    } else {
+                        FormatUtils.formatMoney(displayedValue)
+                    },
                     color = if (hasCostData) profitColor else BrightGold,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 )
@@ -682,6 +696,9 @@ private fun StockOutFormContent(
     existing: StockOutEntity?,
     categoryStocks: List<CategoryStockItem>,
     availableCategories: List<String>,
+    personsForMe: List<PersonDebtSummary>,
+    personsOnMe: List<PersonDebtSummary>,
+    stockOutList: List<StockOutEntity>,
     onSave: (StockOutEntity) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -832,9 +849,19 @@ private fun StockOutFormContent(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    LuxuryTextField(
+    val customerSuggestions = remember(personsForMe, personsOnMe, stockOutList) {
+        buildPersonSuggestions(
+            personsForMe = personsForMe,
+            personsOnMe = personsOnMe,
+            stockOutList = stockOutList,
+            preferredDebtType = DebtType.FOR_ME,
+        )
+    }
+
+    NameAutocompleteField(
         value = customerText,
         onValueChange = { customerText = it },
+        suggestions = customerSuggestions,
         label = if (isDebt) "اسم الزبون (مطلوب للدين)" else "اسم الزبون (اختياري)",
         placeholder = if (isDebt) "أدخل اسم الزبون لتسجيل الدين عليه" else "مثال: مطعم الشرق",
         leadingIcon = Icons.Rounded.Person,
@@ -983,6 +1010,9 @@ private fun DebtChargeFormContent(
     existing: DebtEntity?,
     defaultType: String,
     lockedPersonName: String?,
+    personsForMe: List<PersonDebtSummary>,
+    personsOnMe: List<PersonDebtSummary>,
+    stockOutList: List<StockOutEntity>,
     onSave: (DebtEntity) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -1057,9 +1087,18 @@ private fun DebtChargeFormContent(
     }
 
     if (!isAddingToExisting) {
-        LuxuryTextField(
+        val debtPersonSuggestions = remember(personsForMe, personsOnMe, stockOutList, selectedType) {
+            buildPersonSuggestions(
+                personsForMe = personsForMe,
+                personsOnMe = personsOnMe,
+                stockOutList = stockOutList,
+                preferredDebtType = selectedType,
+            )
+        }
+        NameAutocompleteField(
             value = personName,
             onValueChange = { personName = it },
+            suggestions = debtPersonSuggestions,
             label = "الاسم",
             placeholder = "اسم الشخص أو الجهة",
             leadingIcon = Icons.Rounded.Person,

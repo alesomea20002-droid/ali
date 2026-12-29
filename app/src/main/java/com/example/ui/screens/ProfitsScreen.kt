@@ -671,11 +671,12 @@ fun ProfitsScreen(
                                         color = profitColor,
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     )
+                                    val formattedProfit = FormatUtils.formatWholeMoney(batchProfit.profit)
                                     Text(
-                                        text = if (batchProfit.profit > 0.0) {
-                                            "+${FormatUtils.formatMoney(batchProfit.profit)}"
+                                        text = if (formattedProfit != "0" && !formattedProfit.startsWith("-")) {
+                                            "+$formattedProfit"
                                         } else {
-                                            FormatUtils.formatMoney(batchProfit.profit)
+                                            formattedProfit
                                         },
                                         color = profitColor,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),

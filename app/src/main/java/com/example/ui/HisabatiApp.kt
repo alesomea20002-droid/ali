@@ -91,6 +91,7 @@ import com.example.ui.components.RestoreBackupDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.ui.screens.CategoryDetailScreen
 import com.example.ui.screens.DebtsScreen
 import com.example.ui.screens.ExpensesScreen
 import com.example.ui.screens.HomeScreen
@@ -182,6 +183,8 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
     var pendingDelete by remember { mutableStateOf<DeleteConfirmation?>(null) }
     var pendingExportPayload by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var editingCategoryName by remember { mutableStateOf<String?>(null) }
+    var selectedCategoryDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDebtPersonKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -235,7 +238,7 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
         }
     }
 
-    BackHandler(enabled = currentDestination != HisabatiDestination.HOME) {
+    BackHandler(enabled = selectedCategoryDetail == null && currentDestination != HisabatiDestination.HOME) {
         currentDestination = HisabatiDestination.HOME
     }
 
@@ -270,12 +273,15 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                 if (!useRail) {
                     HisabatiBottomBar(
                         currentDestination = currentDestination,
-                        onNavigate = { currentDestination = it },
+                        onNavigate = {
+                            selectedCategoryDetail = null
+                            currentDestination = it
+                        },
                     )
                 }
             },
             floatingActionButton = {
-                when (currentDestination) {
+                if (selectedCategoryDetail == null) when (currentDestination) {
                     HisabatiDestination.INVENTORY -> {
                         val isStockIn = inventoryTab == InventoryTab.STOCK_IN
                         ExtendedFloatingActionButton(
@@ -313,7 +319,9 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                             containerColor = ChampagneGold,
                             contentColor = ObsidianDeep,
                             shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.testTag("fab_add_debt"),
+                            modifier = Modifier
+                                .padding(bottom = 68.dp)
+                                .testTag("fab_add_debt"),
                             icon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
@@ -388,12 +396,28 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                 if (useRail) {
                     HisabatiNavRail(
                         currentDestination = currentDestination,
-                        onNavigate = { currentDestination = it },
+                        onNavigate = {
+                            selectedCategoryDetail = null
+                            currentDestination = it
+                        },
                     )
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    AnimatedContent(
+                    val activeCategoryDetail = selectedCategoryDetail
+                    if (activeCategoryDetail != null) {
+                        CategoryDetailScreen(
+                            categoryName = activeCategoryDetail,
+                            state = uiState,
+                            onBack = { selectedCategoryDetail = null },
+                            onOpenDebtPerson = { personKey, tab ->
+                                selectedCategoryDetail = null
+                                debtTab = tab
+                                pendingDebtPersonKey = personKey
+                                currentDestination = HisabatiDestination.DEBTS
+                            },
+                        )
+                    } else AnimatedContent(
                         targetState = currentDestination,
                         transitionSpec = {
                             fadeIn(animationSpec = tween(200)) togetherWith
@@ -418,6 +442,7 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                                     currentDestination = HisabatiDestination.DEBTS
                                 },
                                 onNavigateExpenses = { currentDestination = HisabatiDestination.EXPENSES },
+                                onOpenCategoryDetail = { catName -> selectedCategoryDetail = catName },
                                 onEditCategory = { catName -> editingCategoryName = catName },
                             )
 
@@ -431,6 +456,7 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                                 onAddStockOut = { activeSheet = EditorSheet.StockOut() },
                                 onEditStockOut = { activeSheet = EditorSheet.StockOut(existing = it) },
                                 onDeleteStockOut = { pendingDelete = DeleteConfirmation.StockOut(it) },
+                                onOpenCategoryDetail = { catName -> selectedCategoryDetail = catName },
                             )
 
                             HisabatiDestination.DEBTS -> DebtsScreen(
@@ -471,6 +497,8 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
                                 onDeleteTransaction = { tx ->
                                     pendingDelete = DeleteConfirmation.Debt(tx)
                                 },
+                                initialSelectedPersonKey = pendingDebtPersonKey,
+                                onInitialPersonConsumed = { pendingDebtPersonKey = null },
                             )
 
                             HisabatiDestination.EXPENSES -> ExpensesScreen(
@@ -515,6 +543,9 @@ fun HisabatiApp(viewModel: HisabatiViewModel) {
             sheet = sheet,
             categoryStocks = uiState.dashboard.categoryStocks,
             availableCategories = uiState.dashboard.allCategories,
+            personsForMe = uiState.personsForMe,
+            personsOnMe = uiState.personsOnMe,
+            stockOutList = uiState.stockOutList,
             onDismiss = { activeSheet = null },
             onSaveStockIn = { entry ->
                 viewModel.saveStockIn(entry)

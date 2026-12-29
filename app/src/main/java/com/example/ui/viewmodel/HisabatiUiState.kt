@@ -87,6 +87,8 @@ data class HomeDashboardSummary(
     val totalDebtsForMe: Double = 0.0,
     val totalDebtsOnMe: Double = 0.0,
     val avgCostPerKg: Double = 0.0,
+    val totalAvailableStockKg: Double = 0.0,
+    val totalWarehouseStockValue: Double = 0.0,
     val allCategories: List<String> = DefaultCategories.preset,
 )
 
@@ -359,6 +361,12 @@ object ProfitCalculator {
         val forMeTotal = personsForMe.filter { it.remainingBalance > 0.0 }.sumOf { it.remainingBalance }
         val onMeTotal = personsOnMe.filter { it.remainingBalance > 0.0 }.sumOf { it.remainingBalance }
         val avgCost = calculateWeightedAverageCost(stockInList)
+        val totalAvailableStockKg = categoryStocks.sumOf { it.availableKg.coerceAtLeast(0.0) }
+        val totalWarehouseStockValue = categoryStocks.sumOf { item ->
+            if (item.availableKg > 0.0 && item.avgCostPerKg > 0.0) {
+                item.availableKg * item.avgCostPerKg
+            } else 0.0
+        }
         val allCategories = extractAllCategories(stockInList, stockOutList, presetCategories)
 
         return HomeDashboardSummary(
@@ -370,6 +378,8 @@ object ProfitCalculator {
             totalDebtsForMe = forMeTotal,
             totalDebtsOnMe = onMeTotal,
             avgCostPerKg = avgCost,
+            totalAvailableStockKg = totalAvailableStockKg,
+            totalWarehouseStockValue = totalWarehouseStockValue,
             allCategories = allCategories,
         )
     }

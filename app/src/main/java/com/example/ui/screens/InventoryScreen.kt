@@ -81,6 +81,7 @@ fun InventoryScreen(
     onAddStockOut: () -> Unit,
     onEditStockOut: (StockOutEntity) -> Unit,
     onDeleteStockOut: (StockOutEntity) -> Unit,
+    onOpenCategoryDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -118,6 +119,10 @@ fun InventoryScreen(
             ) {
                 state.dashboard.categoryStocks.forEach { cat ->
                     Surface(
+                        onClick = { onOpenCategoryDetail(cat.category) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("inventory_category_chip_${cat.category}"),
                         shape = RoundedCornerShape(14.dp),
                         color = GoldContainer,
                         border = BorderStroke(
@@ -126,7 +131,7 @@ fun InventoryScreen(
                         ),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -567,11 +572,12 @@ private fun StockOutRecordCard(
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
+                val formattedProfit = FormatUtils.formatWholeMoney(batchProfit.profit)
                 Text(
-                    text = if (batchProfit.profit > 0.0) {
-                        "+${FormatUtils.formatMoney(batchProfit.profit)}"
+                    text = if (formattedProfit != "0" && !formattedProfit.startsWith("-")) {
+                        "+$formattedProfit"
                     } else {
-                        FormatUtils.formatMoney(batchProfit.profit)
+                        formattedProfit
                     },
                     color = stripColor,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

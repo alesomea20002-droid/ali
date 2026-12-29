@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Sell
@@ -88,6 +89,7 @@ fun HomeScreen(
     onNavigateInventory: (InventoryTab) -> Unit,
     onNavigateDebts: (DebtTab) -> Unit,
     onNavigateExpenses: () -> Unit,
+    onOpenCategoryDetail: (String) -> Unit,
     onEditCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -252,7 +254,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("kpi_category_${item.category}"),
-                                    onClick = { onNavigateInventory(InventoryTab.STOCK_IN) },
+                                    onClick = { onOpenCategoryDetail(item.category) },
                                     onEditCategory = { onEditCategory(item.category) },
                                 )
                             }
@@ -297,14 +299,12 @@ fun HomeScreen(
                 }
             }
 
-            // Recent Records Count Summary Strip
+            // Total Warehouse Charcoal Value (including extra fees)
             item {
-                SummaryCountsStrip(
-                    stockInCount = state.stockInList.size,
-                    stockOutCount = state.stockOutList.size,
-                    expensesCount = state.expensesList.size,
-                    onOpenInventory = { onNavigateInventory(InventoryTab.STOCK_IN) },
-                    onOpenExpenses = onNavigateExpenses,
+                WarehouseStockValueCard(
+                    totalValue = dashboard.totalWarehouseStockValue,
+                    totalAvailableKg = dashboard.totalAvailableStockKg,
+                    onClick = { onNavigateInventory(InventoryTab.STOCK_IN) },
                 )
             }
         }
@@ -659,76 +659,78 @@ private fun QuickActionButton(
 }
 
 @Composable
-private fun SummaryCountsStrip(
-    stockInCount: Int,
-    stockOutCount: Int,
-    expensesCount: Int,
-    onOpenInventory: () -> Unit,
-    onOpenExpenses: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(CharcoalCard)
-            .border(1.dp, GoldOutlineSubtle, RoundedCornerShape(18.dp))
-            .padding(vertical = 12.dp, horizontal = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        CountChip(
-            count = stockInCount,
-            label = "عملية إدخال",
-            onClick = onOpenInventory,
-        )
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(34.dp)
-                .background(GoldOutlineSubtle)
-                .align(Alignment.CenterVertically),
-        )
-        CountChip(
-            count = stockOutCount,
-            label = "عملية إخراج",
-            onClick = onOpenInventory,
-        )
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(34.dp)
-                .background(GoldOutlineSubtle)
-                .align(Alignment.CenterVertically),
-        )
-        CountChip(
-            count = expensesCount,
-            label = "مصروف مسجل",
-            onClick = onOpenExpenses,
-        )
-    }
-}
-
-@Composable
-private fun CountChip(
-    count: Int,
-    label: String,
+private fun WarehouseStockValueCard(
+    totalValue: Double,
+    totalAvailableKg: Double,
     onClick: () -> Unit,
 ) {
-    Column(
+    val shape = RoundedCornerShape(22.dp)
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .fillMaxWidth()
+            .testTag("home_warehouse_stock_value_card")
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF241E11), CharcoalCard),
+                ),
+            )
+            .border(1.3.dp, ChampagneGold.copy(alpha = 0.78f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 16.dp, vertical = 15.dp),
     ) {
-        Text(
-            text = count.toString(),
-            color = BrightGold,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = label,
-            color = MutedSand,
-            style = MaterialTheme.typography.labelSmall,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(GoldContainer)
+                        .border(1.dp, GoldOutline, RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Inventory2,
+                        contentDescription = null,
+                        tint = BrightGold,
+                        modifier = Modifier.size(23.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "قيمة الفحم بالمستودع",
+                        color = WarmIvory,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${FormatUtils.formatKg(totalAvailableKg)} متاح • شامل الأجور الإضافية",
+                        color = MutedSand,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = FormatUtils.formatMoney(totalValue),
+                color = BrightGold,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 1,
+            )
+        }
     }
 }
